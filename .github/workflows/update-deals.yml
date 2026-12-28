@@ -1,0 +1,37 @@
+name: Update Costco deals data
+
+on:
+  schedule:
+    # 每天 00:00 UTC = 台灣時間 08:00
+    - cron: '0 0 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Check Costco Taiwan deals pages
+        run: python3 scripts/update_deals.py
+
+      - name: Commit and push if data changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet -- data/deals.json; then
+            echo "data/deals.json 無變更，略過 commit。"
+          else
+            git add data/deals.json
+            git commit -m "chore: 每日檢查好市多優惠頁並更新資料時間"
+            git push
+          fi
