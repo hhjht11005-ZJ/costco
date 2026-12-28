@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>好市多賣場特價</title>
+<meta name="theme-color" content="#005DAA">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="好市多特價">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23E31837'/%3E%3Cpath d='M14 22h36l-4 24H20z' fill='white'/%3E%3Cpath d='M24 22a8 8 0 0 1 16 0' fill='none' stroke='white' stroke-width='5'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23E31837'/%3E%3Cpath d='M40 62h100l-11 68H54z' fill='white'/%3E%3Cpath d='M68 62a22 22 0 0 1 44 0' fill='none' stroke='white' stroke-width='14'/%3E%3C/svg%3E">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<style>
+html,body{overflow-x:hidden;background:#F4F6F9}
+body{padding-bottom:env(safe-area-inset-bottom)}
+.no-scrollbar::-webkit-scrollbar{display:none}.no-scrollbar{scrollbar-width:none}
+.clamp2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pill{white-space:nowrap;border:1px solid #d7dee8;background:#fff;color:#334155;border-radius:999px;padding:.32rem .65rem;font-size:.78rem;line-height:1.15;text-align:left}
+.pill.on{background:#005DAA;border-color:#005DAA;color:#fff}
+.pill small{display:block;font-size:.65rem;opacity:.75}
+.catpill.on{background:#E31837;border-color:#E31837}
+</style>
+</head>
+<body class="text-slate-800 antialiased">
+<header class="sticky top-0 z-30 shadow-md" style="padding-top:env(safe-area-inset-top)">
+  <div class="bg-[#005DAA] text-white">
+    <div class="max-w-5xl mx-auto px-3 py-2 flex items-center gap-2">
+      <div class="min-w-0 flex-1">
+        <h1 class="font-black text-lg leading-tight truncate">好市多<span class="text-red-300">賣場特價</span></h1>
+        <p class="text-[11px] text-blue-100 leading-tight">最後更新 <span id="updatedAt">—</span>・價格以賣場/官網為準</p>
+      </div>
+      <button id="btnRefresh" class="shrink-0 bg-white/15 hover:bg-white/25 rounded-full px-3 py-1.5 text-sm font-bold">↻ 更新</button>
+      <button id="btnHome" class="shrink-0 bg-white/15 hover:bg-white/25 rounded-full px-3 py-1.5 text-sm font-bold">主畫面</button>
+      <button id="btnImport" class="shrink-0 bg-white/15 hover:bg-white/25 rounded-full px-3 py-1.5 text-sm font-bold">匯入</button>
+      <button id="btnWish" class="relative shrink-0 bg-[#E31837] rounded-full w-9 h-9 text-lg leading-none" aria-label="想買清單">♥<span id="wishBadge" class="hidden absolute -top-1 -right-1 bg-white text-[#E31837] text-[11px] font-black rounded-full min-w-[18px] h-[18px] px-1 items-center justify-center">0</span></button>
+    </div>
+    <div class="h-1 bg-[#E31837]"></div>
+  </div>
+  <div class="bg-[#F4F6F9]/95 backdrop-blur border-b border-slate-200">
+    <div class="max-w-5xl mx-auto px-3 pt-2 pb-2 space-y-2">
+      <div class="flex gap-2">
+        <div class="relative flex-1 min-w-0">
+          <input id="search" type="search" placeholder="搜尋商品、規格或 ITEM 編號" class="w-full rounded-full border border-slate-300 bg-white pl-4 pr-9 py-2 text-sm outline-none focus:border-[#005DAA]">
+          <button id="clearSearch" class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-slate-200 text-slate-600 text-xs">✕</button>
+        </div>
+        <select id="sort" class="shrink-0 rounded-full border border-slate-300 bg-white px-2 py-2 text-sm max-w-[38%]">
+          <option value="default">預設排序</option>
+          <option value="priceAsc">特價低→高</option>
+          <option value="priceDesc">特價高→低</option>
+          <option value="discountDesc">折價最多</option>
+          <option value="ratioAsc">折數最低</option>
+        </select>
+      </div>
+      <div id="wavePills" class="flex gap-1.5 overflow-x-auto no-scrollbar"></div>
+      <div id="catPills" class="flex gap-1.5 overflow-x-auto no-scrollbar"></div>
+    </div>
+  </div>
+</header>
+
+<main class="max-w-5xl mx-auto px-3 py-3 pb-28">
+  <p id="resultInfo" class="text-xs text-slate-500 mb-2"></p>
+  <section id="grid" class="grid grid-cols-2 gap-2.5"></section>
+  <p id="empty" class="hidden text-center text-slate-500 py-16">沒有符合的商品，換個關鍵字或篩選試試。</p>
+  <footer class="text-[11px] text-slate-400 mt-6 leading-relaxed">資料來源：台灣好市多官網優惠頁與商品頁（costco.com.tw），平日限定品項依台灣好市多官方公告整理。線上價與賣場價可能不同，實際品項、價格、限購與庫存以賣場及官網公告為準。本頁為個人查詢工具，與 Costco 無隸屬關係。</footer>
+</main>
+
+<button id="summaryBar" class="hidden fixed left-3 right-3 bottom-3 z-30 max-w-5xl mx-auto bg-[#005DAA] text-white rounded-2xl shadow-xl px-4 py-3 text-left" style="bottom:calc(.75rem + env(safe-area-inset-bottom))"></button>
+
+<div id="drawerWrap" class="hidden fixed inset-0 z-40">
+  <div class="absolute inset-0 bg-black/50" data-close="drawer"></div>
+  <div class="absolute left-0 right-0 bottom-0 max-w-5xl mx-auto bg-white rounded-t-3xl max-h-[85vh] flex flex-col" style="padding-bottom:env(safe-area-inset-bottom)">
+    <div class="flex items-center gap-2 px-4 py-3 border-b">
+      <h2 class="font-black text-lg flex-1">♥ 想買清單</h2>
+      <button id="btnClearWish" class="text-sm text-[#E31837] font-bold px-2 py-1">清空清單</button>
+      <button class="w-8 h-8 rounded-full bg-slate-100" data-close="drawer">✕</button>
+    </div>
+    <div id="drawerList" class="overflow-y-auto px-4 py-2 divide-y"></div>
+    <div class="border-t px-4 py-3 space-y-2">
+      <p id="drawerTotal" class="text-sm font-bold"></p>
+      <button id="btnCopyList" class="w-full bg-[#E31837] text-white font-black rounded-full py-3">複製採買清單（可貼 LINE）</button>
+    </div>
+  </div>
+</div>
+
+<div id="modalWrap" class="hidden fixed inset-0 z-50">
+  <div class="absolute inset-0 bg-black/50" data-close="modal"></div>
+  <div class="absolute inset-x-3 top-1/2 -translate-y-1/2 max-w-lg mx-auto bg-white rounded-3xl p-5 max-h-[88vh] overflow-y-auto">
+    <div class="flex items-start gap-2 mb-3"><h2 id="modalTitle" class="font-black text-lg flex-1"></h2><button class="w-8 h-8 rounded-full bg-slate-100 shrink-0" data-close="modal">✕</button></div>
+    <div id="modalBody" class="text-sm leading-relaxed space-y-3"></div>
+  </div>
+</div>
+
+<div id="toast" class="hidden fixed left-1/2 -translate-x-1/2 bottom-24 z-[60] bg-slate-900 text-white text-sm font-bold rounded-full px-4 py-2 shadow-xl"></div>
+
+<script>
+const SNAPSHOT = {"checkStatus":"2026/12/28 查證：官網 savings 檔期與 hot-buys 限時優惠、商品頁原價/特價；平日限定品項依台灣好市多官方社群公告整理，賣場價為準","items":[{"category":"家電","discount":8540,"id":"161802","name":"夏普 457公升自動除菌離子左右開任意門冰箱 SJ-MW45CT-S","note":"線上售價與賣場相同（含基本運費）；每卡限購1件","originalPrice":42699,"salePrice":34159,"spec":"457公升 / 左右開任意門","url":"https://www.costco.com.tw/Televisions-Appliances/Large-Appliances/Fridges-Freezers/Overall-Capacity-350-500-L/SHARP-457-L-5-Door-J-Tech-Inverter-Refrigerator-SJ-MW45CT-S/p/161802","waveId":"mvm","wavePeriod":"2026/12/21–2027/01/17"},{"category":"家電","discount":3400,"id":"146253","name":"飛利浦 全自動義式咖啡機 EP2331","note":"官網線上價；每卡限購1件","originalPrice":16499,"salePrice":13099,"spec":"LatteGo 奶泡系統 / 水箱1.8公升","url":"https://www.costco.com.tw/Televisions-Appliances/Kitchen-Appliances/Coffee-Machines-Blenders-Juicers/Philips-Auto-Espresso-Coffee-Machine-EP2331/p/146253","waveId":"mvm","wavePeriod":"2026/12/21–2027/01/17"},{"category":"家電","discount":1400,"id":"153312","name":"飛利浦 氣炸鍋 NA341","note":"官網線上價；每卡限購1件","originalPrice":6999,"salePrice":5599,"spec":"7.2公升 / 透視視窗","url":"https://www.costco.com.tw/Televisions-Appliances/Kitchen-Appliances/Cookers-Oven-Microwaves-Food-Waste-Machine/Philips-Airfryer-NA341/p/153312","waveId":"mvm","wavePeriod":"2026/12/21–2027/01/17"},{"category":"食品飲料","discount":64,"id":"117409","name":"卡廸那95℃ 鮮脆薯條鹽味","note":"每卡限購1件","originalPrice":329,"salePrice":265,"spec":"60公克 X 10入","url":"https://www.costco.com.tw/Food-Dining/Snacks/Cookies-Chips/Cadina-95-Crispy-French-Fries-60-g-X-10-Pack/p/117409","waveId":"mvm","wavePeriod":"2026/12/21–2027/01/17"},{"category":"食品飲料","discount":160,"id":"224757","name":"克寧 銀養高鈣全效奶粉 呵護配方","note":"每卡限購1件","originalPrice":815,"salePrice":655,"spec":"1.9公斤","url":"https://www.costco.com.tw/Food-Dining/Drinks/Powdered-Drink-Mix-Cereal-Oats/KLIM-Senior-Milk-Powder-Multicare-19-kg/p/224757","waveId":"mvm","wavePeriod":"2026/12/21–2027/01/17"},{"category":"食品飲料","discount":150,"id":"109399","name":"西雅圖二合一咖啡","note":"每卡限購1件","originalPrice":779,"salePrice":629,"spec":"21公克 X 100入","url":"https://www.costco.com.tw/Food-Dining/Drinks/Coffee/Barista-2-In-1-Instant-Coffee-Latte-21-g-X-100-Count/p/109399","waveId":"mvm","wavePeriod":"2026/12/21–2027/01/17"},{"category":"健康美妝","discount":100,"id":"137177","name":"舒特膚長效潤膚霜","note":"每卡限購1件","originalPrice":499,"salePrice":399,"spec":"550公克","url":"https://www.costco.com.tw/Health-Beauty/Beauty-Skin-Care/Sun-Care/Cetaphil-Moisturising-Cream-550-g/p/137177","waveId":"mvm","wavePeriod":"2026/12/21–2027/01/17"},{"category":"健康美妝","discount":150,"id":"1128769","name":"勝昌 金門一條根精油貼布","note":"限購期間每帳號每28天限購2組","originalPrice":739,"salePrice":589,"spec":"100片","url":"https://www.costco.com.tw/Health-Beauty/Home-Health-Care/Supports-Braces-Pain-Relief/ShengChang-Essential-Oil-Patch-100-Patch/p/1128769","waveId":"mvm","wavePeriod":"2026/12/21–2027/01/17"},{"category":"食品飲料","discount":80,"id":"1133619","name":"紀文 冷凍日式關東煮 KIBUN","note":"平日限定，週六日不適用；數量有限","originalPrice":399,"salePrice":319,"spec":"1.11公斤","url":"https://www.costco.com.tw/savings","waveId":"weekday","wavePeriod":"2026/12/21–2027/01/15"},{"category":"居家廚房","discount":110,"id":"350086","name":"GLAD Press'n Seal 強力保鮮膜","note":"平日限定，週六日不適用；數量有限","originalPrice":529,"salePrice":419,"spec":"30公分 X 43.4公尺 X 3入","url":"https://www.costco.com.tw/savings","waveId":"weekday","wavePeriod":"2026/12/21–2027/01/15"},{"category":"居家廚房","discount":116,"id":"126386","name":"日本今治 純棉浴巾","note":"平日限定，週六日不適用；數量有限","originalPrice":465,"salePrice":349,"spec":"70公分 X 130公分","url":"https://www.costco.com.tw/Furniture-Kitchen/Bedding/Towels/Imabari-100-Cotton-Bath-Towel-70-cm-X-130-cm-Gray/p/126386-27GRY","waveId":"weekday","wavePeriod":"2026/12/21–2027/01/15"},{"category":"家電","discount":760,"id":"130250","name":"惠而浦 25公升微電腦觸控式微波爐 WMWE250B","note":"平日限定，週六日不適用；數量有限","originalPrice":2999,"salePrice":2239,"spec":"25公升","url":"https://www.costco.com.tw/Televisions-Appliances/Kitchen-Appliances/Cookers-Oven-Microwaves-Food-Waste-Machine/Whirlpool-25-L-Microwave-with-Electronic-Touch-Controls-WMWE250B/p/130250","waveId":"weekday","wavePeriod":"2026/12/21–2027/01/15"},{"category":"食品飲料","discount":60,"id":"160888","name":"中祥 Popillow 酸奶洋蔥風味餅乾","note":"平日限定，週六日不適用；數量有限","originalPrice":299,"salePrice":239,"spec":"16入","url":"https://www.costco.com.tw/savings","waveId":"weekday","wavePeriod":"2026/12/21–2027/01/15"},{"category":"健康美妝","discount":null,"id":"153973","name":"Canadian Vita 加拿大西洋參片","note":"平日限定特價；原價官網公告未載，以賣場標價為準","originalPrice":null,"salePrice":1079,"spec":"227公克","url":"https://www.costco.com.tw/savings","waveId":"weekday","wavePeriod":"2026/12/21–2027/01/15"},{"category":"食品飲料","discount":100,"id":"136767","name":"富麗 有機白米","note":"平日限定，週六日不適用；數量有限","originalPrice":479,"salePrice":379,"spec":"1.5公斤 X 3入","url":"https://www.costco.com.tw/savings","waveId":"weekday","wavePeriod":"2026/12/21–2027/01/15"},{"category":"健康美妝","discount":144,"id":"227109","name":"3M 拋棄式牙線棒","note":"平日限定，週六日不適用；數量有限","originalPrice":699,"salePrice":555,"spec":"1080支","url":"https://www.costco.com.tw/savings","waveId":"weekday","wavePeriod":"2026/12/21–2027/01/15"},{"category":"日用清潔","discount":130,"id":"121647","name":"Purreland 豆腐貓砂","note":"平日限定，週六日不適用；數量有限","originalPrice":615,"salePrice":485,"spec":"5公升 X 6入","url":"https://www.costco.com.tw/savings","waveId":"weekday","wavePeriod":"2026/12/21–2027/01/15"},{"category":"健康美妝","discount":280,"id":"363985","name":"益節 加強型迷你錠","note":"官網限時優惠線上價，檔期以官網為準","originalPrice":1399,"salePrice":1119,"spec":"60錠","url":"https://www.costco.com.tw/Health-Beauty/Supplements/Bone-Joint-Support/Schiff-Move-Free-Ultra-with-UC-II-60-Tablet/p/363985","waveId":"hot","wavePeriod":"官網限時優惠"},{"category":"食品飲料","discount":70,"id":"144760","name":"吉栗源 有機甘栗仁","note":"官網限時優惠線上價，檔期以官網為準","originalPrice":359,"salePrice":289,"spec":"100公克 X 10包","url":"https://www.costco.com.tw/Food-Dining/Snacks/Nuts-Jerky/Giliyuan-Organic-Chestnut-100-g-X-10-Pack/p/144760","waveId":"hot","wavePeriod":"官網限時優惠"},{"category":"健康美妝","discount":200,"id":"147910","name":"顧可飛 金盞花葉黃素+紅藻蝦紅素軟膠囊","note":"官網限時優惠線上價，檔期以官網為準","originalPrice":989,"salePrice":789,"spec":"130粒","url":"https://www.costco.com.tw/Health-Beauty/Supplements/Supplements-Digestive-Support/Marigold-Lutein-with-Algae-Astaxanthin-Veggie-Softgels-130-Count/p/147910","waveId":"hot","wavePeriod":"官網限時優惠"},{"category":"食品飲料","discount":110,"id":"14384","name":"費列羅 金莎","note":"官網限時優惠線上價，檔期以官網為準","originalPrice":569,"salePrice":459,"spec":"48顆 / 600公克","url":"https://www.costco.com.tw/Food-Dining/Snacks/Candies-Chocolates/Ferrero-Rocher-600G-T48/p/14384","waveId":"hot","wavePeriod":"官網限時優惠"},{"category":"食品飲料","discount":90,"id":"97494","name":"Swiss Miss 即溶可可粉 香醇巧克力","note":"官網限時優惠線上價，檔期以官網為準","originalPrice":399,"salePrice":309,"spec":"31公克 X 50入","url":"https://www.costco.com.tw/Food-Dining/Drinks/Powdered-Drink-Mix-Cereal-Oats/Swiss-Miss-Hot-Cocoa-Mix-Dark-Chocolate-31-g-X-50-Pack/p/97494","waveId":"hot","wavePeriod":"官網限時優惠"},{"category":"食品飲料","discount":80,"id":"64012","name":"紅龍 冷凍牛肉捲","note":"官網限時優惠線上價，檔期以官網為準","originalPrice":439,"salePrice":359,"spec":"220公克 X 6入","url":"https://www.costco.com.tw/Food-Dining/Frozen-Fresh-Food/Frozen-Meals/Red-Dragon-Frozen-Beef-Bakes-220-g-X-6-Count/p/64012","waveId":"hot","wavePeriod":"官網限時優惠"},{"category":"健康美妝","discount":260,"id":"145212","name":"善存 3效順暢益生菌粉末顆粒","note":"官網限時優惠線上價，檔期以官網為準","originalPrice":1329,"salePrice":1069,"spec":"90包","url":"https://www.costco.com.tw/Health-Beauty/Supplements/Supplements-Digestive-Support/Centrum-Probiotics-Powder-Regular-90-Pack/p/145212","waveId":"hot","wavePeriod":"官網限時優惠"},{"category":"食品飲料","discount":120,"id":"132083","name":"宏裕行 冷凍花枝蝦卷","note":"官網限時優惠線上價，檔期以官網為準","originalPrice":599,"salePrice":479,"spec":"1公斤（500公克 X 2盒）","url":"https://www.costco.com.tw/Food-Dining/Frozen-Fresh-Food/Frozen-Meals/Hong-Yu-Frozen-Cuttlefish-and-Shrimp-Roll-1-kg/p/132083","waveId":"hot","wavePeriod":"官網限時優惠"},{"category":"食品飲料","discount":60,"id":"86456","name":"Long Kow 龍口有機冬粉","note":"官網限時優惠線上價，檔期以官網為準","originalPrice":329,"salePrice":269,"spec":"420公克 X 2入","url":"https://www.costco.com.tw/Food-Dining/Groceries/Rice-Noodles/Long-Kow-Organic-Bean-Vermicelli-420-g-X-2-Count/p/86456","waveId":"hot","wavePeriod":"官網限時優惠"},{"category":"食品飲料","discount":140,"id":"92472","name":"Twinings 唐寧伯爵茶","note":"官網限時優惠線上價，檔期以官網為準","originalPrice":689,"salePrice":549,"spec":"2公克 X 100包","url":"https://www.costco.com.tw/Food-Dining/Drinks/Tea/Twinings-Earl-Grey-Tea-2-g-X-100-Pack/p/92472","waveId":"hot","wavePeriod":"官網限時優惠"},{"category":"食品飲料","discount":110,"id":"189590","name":"明治 貓熊夾心餅乾組","note":"官網限時優惠線上價，檔期以官網為準","originalPrice":569,"salePrice":459,"spec":"35公克 X 36入","url":"https://www.costco.com.tw/Food-Dining/Snacks/Cookies-Chips/Meiji-Hello-Panda-Biscuit-Assortment-35-g-X-36-Pack/p/189590","waveId":"hot","wavePeriod":"官網限時優惠"}],"source":"costco.com.tw","updatedAt":"2026/12/28 22:48"};
+const WAVES = [
+ {id:'all',label:'全部波段',period:'所有檔期'},
+ {id:'mvm',label:'年節特別優惠',period:'2026/12/21–2027/01/17'},
+ {id:'hot',label:'限時/本週把握優惠',period:'官網限時優惠'},
+ {id:'weekday',label:'平日限定',period:'2026/12/21–2027/01/15'},
+ {id:'cny',label:'新春年貨(預告)',period:'2027/01/04–2027/01/31'}
+];
+const CATS = ['全部','食品飲料','健康美妝','家電','居家廚房','日用清潔'];
+const CAT_ICON = {'食品飲料':'🍞','健康美妝':'💊','家電':'📺','居家廚房':'🍳','日用清潔':'🧺'};
+const WAVE_LABEL = {mvm:'年節特別優惠',hot:'限時優惠',weekday:'平日限定',cny:'新春年貨'};
+let data = SNAPSHOT, wave='all', cat='全部', query='', sortMode='default';
+let wish = {}; // id -> qty
+try{ wish = JSON.parse(localStorage.getItem('costcoWish')||'{}')||{}; }catch(e){ wish={}; }
+const $ = s=>document.querySelector(s);
+const money = n=> n==null ? null : '$'+Number(n).toLocaleString('zh-TW');
+function saveWish(){ try{ localStorage.setItem('costcoWish', JSON.stringify(wish)); }catch(e){} }
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.remove('hidden'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.add('hidden'),2200); }
+async function copyText(text,msg){
+  try{ await navigator.clipboard.writeText(text); toast(msg); }
+  catch(e){ const ta=document.createElement('textarea'); ta.value=text; document.body.appendChild(ta); ta.select(); try{document.execCommand('copy'); toast(msg);}catch(_){toast('複製失敗，請手動複製');} ta.remove(); }
+}
+function ratio(it){ return (it.originalPrice&&it.salePrice)? it.salePrice/it.originalPrice*10 : null; }
+function filtered(){
+  let items = (data.items||[]).filter(it=>{
+    if(wave!=='all' && it.waveId!==wave) return false;
+    if(cat!=='全部' && it.category!==cat) return false;
+    if(query){ const q=query.replace(/^#/,'').toLowerCase();
+      const hay=(it.name+' '+it.spec+' '+it.id+' #'+it.id).toLowerCase();
+      if(!hay.includes(q)) return false; }
+    return true;
+  });
+  const by={priceAsc:(a,b)=>(a.salePrice??1e18)-(b.salePrice??1e18),
+    priceDesc:(a,b)=>(b.salePrice??-1)-(a.salePrice??-1),
+    discountDesc:(a,b)=>(b.discount??-1)-(a.discount??-1),
+    ratioAsc:(a,b)=>(ratio(a)??99)-(ratio(b)??99)};
+  if(by[sortMode]) items=[...items].sort(by[sortMode]);
+  return items;
+}
+function renderPills(){
+  $('#wavePills').innerHTML = WAVES.map(w=>{
+    const n = w.id==='all' ? data.items.length : data.items.filter(i=>i.waveId===w.id).length;
+    return `<button class="pill ${wave===w.id?'on':''}" data-wave="${w.id}">${w.label}・${n}項<small>${w.period}</small></button>`;
+  }).join('');
+  $('#catPills').innerHTML = CATS.map(c=>`<button class="pill catpill ${cat===c?'on':''}" data-cat="${c}">${c==='全部'?'全部':(CAT_ICON[c]||'')+' '+c}</button>`).join('');
+  document.querySelectorAll('[data-wave]').forEach(b=>b.onclick=()=>{wave=b.dataset.wave;render();});
+  document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{cat=b.dataset.cat;render();});
+}
+function card(it){
+  const fav = !!wish[it.id], r=ratio(it);
+  const priceHtml = it.salePrice==null
+    ? `<p class="text-[#E31837] font-black">${it.waveId==='cny'?'特價待開跑公告':'以賣場標價為準'}</p>`
+    : `<div class="flex items-baseline gap-1.5 flex-wrap">
+         ${it.originalPrice?`<span class="text-slate-400 line-through text-xs">${money(it.originalPrice)}</span>`:''}
+         <span class="text-[#E31837] font-black text-xl leading-none">${money(it.salePrice)}</span>
+       </div>
+       ${it.discount?`<p class="text-xs font-bold text-emerald-600">省 ${money(it.discount)}${r?`・${r.toFixed(1)}折`:''}</p>`:(it.originalPrice==null?'<p class="text-[11px] text-slate-400">原價以賣場標價為準</p>':'')}`;
+  return `<article class="relative bg-white rounded-2xl shadow-sm border border-slate-100 p-3 flex flex-col gap-1">
+    <button class="absolute top-2 right-2 w-8 h-8 rounded-full ${fav?'bg-[#E31837] text-white':'bg-slate-100 text-slate-400'} text-base leading-none" data-fav="${it.id}" aria-label="加入想買清單">♥</button>
+    <span class="self-start bg-blue-50 text-[#005DAA] text-[10px] font-bold rounded-full px-2 py-0.5 pr-2 max-w-[calc(100%-2.2rem)] truncate">${WAVE_LABEL[it.waveId]||it.waveId}・${it.wavePeriod}</span>
+    <p class="text-[11px] text-slate-500">${CAT_ICON[it.category]||''} ${it.category}</p>
+    <h3 class="font-bold text-sm leading-snug clamp2 min-h-[2.5em]">${it.name}</h3>
+    <p class="text-xs text-slate-500">${it.spec||''}</p>
+    <button class="self-start text-[11px] font-mono bg-slate-100 rounded px-1.5 py-0.5" data-copy="${it.id}" title="點擊複製 ITEM 編號">ITEM #${it.id} ⧉</button>
+    ${it.note?`<p class="text-[11px] text-amber-700">${it.note}</p>`:''}
+    <div class="mt-auto pt-1">${priceHtml}
+    <a href="${it.url}" target="_blank" rel="noopener" class="inline-block mt-1.5 text-xs font-bold text-[#005DAA] underline">前往官網查看 →</a></div>
+  </article>`;
+}
+function wishEntries(){ return Object.entries(wish).map(([id,qty])=>({it:data.items.find(i=>i.id===id),qty})).filter(x=>x.it&&x.qty>0); }
+function wishTotals(){
+  let count=0,total=0,saved=0,pending=0;
+  for(const {it,qty} of wishEntries()){ count+=qty;
+    if(it.salePrice==null) pending+=qty; else total+=it.salePrice*qty;
+    if(it.discount) saved+=it.discount*qty; }
+  return {count,total,saved,pending};
+}
+function renderWish(){
+  const t=wishTotals(), badge=$('#wishBadge');
+  badge.textContent=t.count; badge.classList.toggle('hidden',t.count===0); badge.classList.toggle('flex',t.count>0);
+  const bar=$('#summaryBar');
+  if(t.count===0){ bar.classList.add('hidden'); }
+  else{ bar.classList.remove('hidden');
+    bar.innerHTML=`<span class="font-black">♥ 想買 ${t.count} 件</span>　預估特價總額 <b>${money(t.total)}</b>　共省 <b class="text-emerald-300">${money(t.saved)}</b>${t.pending?`　另有 ${t.pending} 件待賣場確認標價`:''}<span class="float-right font-bold">查看 ›</span>`; }
+  $('#drawerList').innerHTML = wishEntries().length ? wishEntries().map(({it,qty})=>`
+    <div class="flex items-center gap-2 py-2.5">
+      <div class="flex-1 min-w-0"><p class="text-sm font-bold truncate">${it.name}</p>
+      <p class="text-[11px] text-slate-500">#${it.id}・${it.salePrice==null?'以賣場標價為準':money(it.salePrice)}${it.discount?`・省 ${money(it.discount)}`:''}</p></div>
+      <div class="flex items-center gap-1 shrink-0">
+        <button class="w-7 h-7 rounded-full bg-slate-100 font-black" data-qty="${it.id}|-1">−</button>
+        <span class="w-6 text-center text-sm font-bold">${qty}</span>
+        <button class="w-7 h-7 rounded-full bg-slate-100 font-black" data-qty="${it.id}|1">+</button>
+      </div>
+      <span class="w-16 text-right text-sm font-black shrink-0">${it.salePrice==null?'—':money(it.salePrice*qty)}</span>
+      <button class="w-7 h-7 rounded-full bg-red-50 text-[#E31837] shrink-0" data-del="${it.id}">✕</button>
+    </div>`).join('')
+    : '<p class="text-center text-slate-500 py-10">想買清單是空的，點商品右上角愛心加入。</p>';
+  $('#drawerTotal').textContent = t.count?`總件數 ${t.count}・預估特價總額 ${money(t.total)}・共省 ${money(t.saved)}${t.pending?`・另有 ${t.pending} 件待賣場確認標價`:''}`:'';
+  document.querySelectorAll('[data-qty]').forEach(b=>b.onclick=()=>{const[id,d]=b.dataset.qty.split('|');wish[id]=(wish[id]||0)+Number(d);if(wish[id]<=0)delete wish[id];saveWish();render();});
+  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{delete wish[b.dataset.del];saveWish();render();});
+}
+function render(){
+  $('#updatedAt').textContent=data.updatedAt||'—';
+  renderPills();
+  const items=filtered();
+  $('#grid').innerHTML=items.map(card).join('');
+  $('#empty').classList.toggle('hidden',items.length>0);
+  $('#resultInfo').textContent=`共 ${items.length} 項${wave==='cny'&&items.length===0?'・新春年貨 2027/01/04 開跑，特價待開跑公告':''}`;
+  document.querySelectorAll('[data-fav]').forEach(b=>b.onclick=()=>{
+    const id=b.dataset.fav;
+    if(wish[id]){delete wish[id];toast('已移出想買清單');}else{wish[id]=1;toast('已加入想買清單 ♥');}
+    saveWish();render();
+  });
+  document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>copyText(b.dataset.copy,'已複製 ITEM #'+b.dataset.copy));
+  renderWish();
+}
+async function loadData(manual){
+  try{
+    const res=await fetch('./data/deals.json?t='+Date.now(),{cache:'no-store'});
+    if(!res.ok) throw new Error(res.status);
+    const j=await res.json();
+    if(!j||!Array.isArray(j.items)) throw new Error('bad data');
+    data=j;
+    try{localStorage.setItem('costcoDealsCache',JSON.stringify(j));}catch(e){}
+    if(manual) toast('已更新到最新資料');
+  }catch(e){
+    let restored=false;
+    try{ const c=localStorage.getItem('costcoDealsCache'); if(c){data=JSON.parse(c);restored=true;} }catch(_){}
+    if(!restored) data=SNAPSHOT;
+    if(manual) toast('更新失敗，顯示本機/內建快照');
+  }
+  render();
+}
+function openModal(title,html){ $('#modalTitle').textContent=title; $('#modalBody').innerHTML=html; $('#modalWrap').classList.remove('hidden'); }
+function closeModal(){ $('#modalWrap').classList.add('hidden'); }
+document.querySelectorAll('[data-close]').forEach(el=>el.onclick=()=>{
+  if(el.dataset.close==='modal') closeModal(); else $('#drawerWrap').classList.add('hidden');
+});
+$('#search').addEventListener('input',e=>{query=e.target.value.trim();$('#clearSearch').classList.toggle('hidden',!query);render();});
+$('#clearSearch').onclick=()=>{$('#search').value='';query='';$('#clearSearch').classList.add('hidden');render();};
+$('#sort').onchange=e=>{sortMode=e.target.value;render();};
+$('#btnRefresh').onclick=()=>loadData(true);
+$('#btnWish').onclick=()=>{renderWish();$('#drawerWrap').classList.remove('hidden');};
+$('#summaryBar').onclick=()=>{renderWish();$('#drawerWrap').classList.remove('hidden');};
+$('#btnClearWish').onclick=()=>{ if(!Object.keys(wish).length) return;
+  openModal('清空想買清單','<p>確定要清空想買清單嗎？</p><div class="flex gap-2 pt-1"><button id="mCancel" class="flex-1 rounded-full bg-slate-100 font-bold py-2.5">取消</button><button id="mOk" class="flex-1 rounded-full bg-[#E31837] text-white font-black py-2.5">確定清空</button></div>');
+  $('#mCancel').onclick=closeModal;
+  $('#mOk').onclick=()=>{wish={};saveWish();closeModal();render();toast('想買清單已清空');};
+};
+$('#btnCopyList').onclick=()=>{
+  const t=wishTotals(); if(!t.count){toast('想買清單是空的');return;}
+  const lines=['🛒 好市多採買清單（'+(data.updatedAt||'')+'）'];
+  for(const {it,qty} of wishEntries())
+    lines.push(`#${it.id} ${it.name}（${it.spec||''}）x${qty}　${it.salePrice==null?'以賣場標價為準':'小計 '+money(it.salePrice*qty)}`);
+  lines.push(`預估特價總額 ${money(t.total)}・共省 ${money(t.saved)}${t.pending?`・另有 ${t.pending} 件待賣場確認標價`:''}`);
+  copyText(lines.join('\n'),'採買清單已複製，可貼到 LINE');
+};
+$('#btnHome').onclick=()=>openModal('加到主畫面',`
+  <p><b>iOS Safari：</b>點下方「分享」按鈕（方框＋箭頭）→ 向下滑選「加入主畫面」→ 右上角「新增」。</p>
+  <p><b>Android Chrome：</b>點右上角「⋮」選單 →「加到主畫面」或「安裝應用程式」→ 確認新增。</p>
+  <p class="text-slate-500">加入後從主畫面圖示開啟，就像 App 一樣全螢幕使用。</p>`);
+$('#btnImport').onclick=()=>{
+  openModal('更新 / 匯入資料',`
+    <p>貼上 JSON 陣列（items 格式）即可覆寫本機顯示資料，只存在這支裝置。</p>
+    <textarea id="importText" rows="7" class="w-full border border-slate-300 rounded-xl p-2 font-mono text-xs" placeholder='[{"id":"123456","waveId":"hot","wavePeriod":"官網限時優惠","category":"食品飲料","name":"商品名","spec":"規格","originalPrice":100,"salePrice":80,"discount":20,"note":"","url":"https://www.costco.com.tw/"}]'></textarea>
+    <div class="flex gap-2">
+      <button id="mRestore" class="flex-1 rounded-full bg-slate-100 font-bold py-2.5">還原預設快照</button>
+      <button id="mImport" class="flex-1 rounded-full bg-[#005DAA] text-white font-black py-2.5">匯入並儲存</button>
+    </div>`);
+  $('#mRestore').onclick=()=>{ try{localStorage.removeItem('costcoDealsCache');}catch(e){} data=SNAPSHOT; closeModal(); render(); toast('已還原預設快照'); };
+  $('#mImport').onclick=()=>{
+    try{
+      const arr=JSON.parse($('#importText').value);
+      if(!Array.isArray(arr)||!arr.length) throw new Error('empty');
+      data={updatedAt:new Date().toLocaleString('zh-TW',{hour12:false}),source:'manual-import',items:arr};
+      try{localStorage.setItem('costcoDealsCache',JSON.stringify(data));}catch(e){}
+      closeModal(); render(); toast('匯入成功，共 '+arr.length+' 項');
+    }catch(e){ toast('JSON 格式不正確，請檢查後再試'); }
+  };
+};
+render();
+loadData(false);
+</script>
+</body>
+</html>
