@@ -1,5 +1,5 @@
 {
-  "checkStatus": "2026/12/28 查證：官網 savings 檔期與 hot-buys 限時優惠、商品頁原價/特價；平日限定品項依台灣好市多官方社群公告整理，賣場價為準",
+  "checkStatus": "2026/12/29 14:25 自動檢查：https://www.costco.com.tw/savings HTTP 200；https://www.costco.com.tw/c/hot-buys HTTP 200。商品價格以人工查證資料為準。",
   "items": [
     {
       "category": "家電",
@@ -395,5 +395,5 @@
     }
   ],
   "source": "costco.com.tw",
-  "updatedAt": "2026/12/29 00:07"
+  "updatedAt": "2026/12/29 14:25"
 }
