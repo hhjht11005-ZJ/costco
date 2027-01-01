@@ -1,5 +1,5 @@
 {
-  "checkStatus": "2026/12/31 13:33 自動檢查：https://www.costco.com.tw/savings HTTP 200；https://www.costco.com.tw/c/hot-buys HTTP 200。商品價格以人工查證資料為準。",
+  "checkStatus": "2027/01/01 13:53 自動檢查：https://www.costco.com.tw/savings HTTP 200；https://www.costco.com.tw/c/hot-buys HTTP 200。商品價格以人工查證資料為準。",
   "items": [
     {
       "category": "家電",
@@ -395,5 +395,5 @@
     }
   ],
   "source": "costco.com.tw",
-  "updatedAt": "2026/12/31 13:33"
+  "updatedAt": "2027/01/01 13:53"
 }
